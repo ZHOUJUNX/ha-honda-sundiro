@@ -1,0 +1,73 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Sundiro Honda Login",
+        "description": "Enter your Sundiro Honda App phone number to receive an SMS verification code (a secondary/shared account is recommended).",
+        "data": {
+          "area_code": "Country Code",
+          "phone": "Phone Number"
+        }
+      },
+      "sms_code": {
+        "title": "Enter SMS Code",
+        "description": "A verification code has been sent to {phone}.",
+        "data": {
+          "code": "Verification Code",
+          "vehicle_code": "Vehicle Code (optional fallback)"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Re-authenticate Sundiro Honda",
+        "description": "Session for {phone} expired. Leave code blank and submit to resend SMS, then enter the code.",
+        "data": {
+          "code": "Verification Code"
+        }
+      }
+    },
+    "error": {
+      "sms_send_failed": "Failed to send SMS code. Please check the number or try again later.",
+      "invalid_auth": "Invalid verification code or expired session.",
+      "cannot_connect": "Unable to connect to Sundiro Honda servers.",
+      "no_vehicles": "No bound or shared vehicles found on this account.",
+      "unknown": "Unexpected error."
+    },
+    "abort": {
+      "already_configured": "Account is already configured.",
+      "reauth_successful": "Re-authentication successful."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Sundiro Honda Polling Options",
+        "data": {
+          "scan_interval": "Polling interval (seconds, recommended 300)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "battery_voltage": { "name": "Battery Voltage" },
+      "fuel_percent": { "name": "Fuel Level" },
+      "fuel_bars": { "name": "Fuel Bars" },
+      "front_tire_pressure": { "name": "Front Tire Pressure" },
+      "rear_tire_pressure": { "name": "Rear Tire Pressure" },
+      "gsm_signal": { "name": "4G Signal" },
+      "last_ride_distance": { "name": "Last Ride Distance" },
+      "last_ride_avg_speed": { "name": "Last Ride Avg Speed" },
+      "last_ride_max_speed": { "name": "Last Ride Max Speed" },
+      "last_ride_duration": { "name": "Last Ride Duration" },
+      "parked_address": { "name": "Parked Address" },
+      "last_ride_end_time": { "name": "Last Ride Time" }
+    },
+    "binary_sensor": {
+      "acc": { "name": "ACC Power" },
+      "starting": { "name": "Engine Running" }
+    },
+    "device_tracker": {
+      "vehicle_location": { "name": "Vehicle Location" }
+    }
+  }
+}

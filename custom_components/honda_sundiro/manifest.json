@@ -1,0 +1,12 @@
+{
+  "domain": "honda_sundiro",
+  "name": "新大洲本田",
+  "codeowners": ["@ZHOUJUNX"],
+  "config_flow": true,
+  "documentation": "https://github.com/ZHOUJUNX/ha-honda-sundiro",
+  "integration_type": "hub",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/ZHOUJUNX/ha-honda-sundiro/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

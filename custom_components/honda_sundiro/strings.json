@@ -1,0 +1,73 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "新大洲本田账号登录",
+        "description": "输入「新大洲本田」App 手机号获取短信验证码（建议使用副号或车辆共享账号，避免与手机 App 互踢）。",
+        "data": {
+          "area_code": "国际区号",
+          "phone": "手机号"
+        }
+      },
+      "sms_code": {
+        "title": "输入短信验证码",
+        "description": "验证码已发送至 {phone}，请输入短信验证码完成登录。",
+        "data": {
+          "code": "短信验证码",
+          "vehicle_code": "车辆代码（可选，仅在自动发现失败时填写）"
+        }
+      },
+      "reauth_confirm": {
+        "title": "重新认证新大洲本田账号",
+        "description": "手机号 {phone} 的登录会话已过期或被其它端顶下线。先留空提交可重发短信，再填入验证码提交。",
+        "data": {
+          "code": "短信验证码"
+        }
+      }
+    },
+    "error": {
+      "sms_send_failed": "发送短信验证码失败，请检查手机号或稍后再试（每日有发送次数限制）。",
+      "invalid_auth": "验证码错误或登录已失效。",
+      "cannot_connect": "无法连接新大洲本田服务器。",
+      "no_vehicles": "当前账号未发现任何绑定或共享车辆。",
+      "unknown": "发生未知错误。"
+    },
+    "abort": {
+      "already_configured": "该账号已配置。",
+      "reauth_successful": "重新认证成功。"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "新大洲本田轮询设置",
+        "data": {
+          "scan_interval": "轮询间隔（秒，建议 300）"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "battery_voltage": { "name": "电瓶电压" },
+      "fuel_percent": { "name": "剩余油量" },
+      "fuel_bars": { "name": "油量格数" },
+      "front_tire_pressure": { "name": "前轮胎压" },
+      "rear_tire_pressure": { "name": "后轮胎压" },
+      "gsm_signal": { "name": "4G 信号" },
+      "last_ride_distance": { "name": "最近骑行里程" },
+      "last_ride_avg_speed": { "name": "最近骑行均速" },
+      "last_ride_max_speed": { "name": "最近骑行极速" },
+      "last_ride_duration": { "name": "最近骑行时长" },
+      "parked_address": { "name": "停放位置" },
+      "last_ride_end_time": { "name": "最后骑行时间" }
+    },
+    "binary_sensor": {
+      "acc": { "name": "ACC 通电状态" },
+      "starting": { "name": "启动状态" }
+    },
+    "device_tracker": {
+      "vehicle_location": { "name": "车辆位置" }
+    }
+  }
+}
