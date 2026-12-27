@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import time
 from typing import Any
 
 import aiohttp
@@ -187,6 +188,32 @@ class HondaSundiroApi:
         """Fetch latest GPS coordinates and resolved address."""
         data = await self._request(
             "GET", f"/app/api/vehicle/v1/userVehicleLastGps/{vehicle_code}"
+        )
+        if not isinstance(data, dict):
+            return {}
+        return data
+
+    async def get_travel_history(
+        self,
+        vehicle_code: str,
+        *,
+        page_num: int = 1,
+        page_size: int = 10,
+        days: int = 90,
+    ) -> dict[str, Any]:
+        """Fetch paginated riding trip history for the given vehicle."""
+        end_ms = int(time.time() * 1000)
+        start_ms = end_ms - days * 86400 * 1000
+        data = await self._request(
+            "POST",
+            "/app/api/travel/v1/page",
+            json_body={
+                "pageNum": page_num,
+                "pageSize": page_size,
+                "startTime": start_ms,
+                "endTime": end_ms,
+                "vehicleCode": vehicle_code,
+            },
         )
         if not isinstance(data, dict):
             return {}

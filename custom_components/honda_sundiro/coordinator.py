@@ -72,6 +72,67 @@ class HondaSundiroCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
                 ):
                     if gps_data.get(key) not in (None, ""):
                         merged[key] = gps_data[key]
+
+            travel_data: dict[str, Any] = {}
+            try:
+                travel_data = await self.api.get_travel_history(
+                    code, page_num=1, page_size=10, days=90
+                )
+            except HondaSundiroAuthError as err:
+                raise ConfigEntryAuthFailed(str(err)) from err
+            except HondaSundiroApiError as err:
+                _LOGGER.warning(
+                    "Failed to fetch travel history for %s: %s", code, err
+                )
+
+            merged["travel_history"] = self._normalize_travel_rows(
+                travel_data.get("rows")
+            )
+            total_rows = travel_data.get("totalRows")
+            try:
+                merged["travel_total_rows"] = (
+                    int(total_rows) if total_rows is not None else None
+                )
+            except (TypeError, ValueError):
+                merged["travel_total_rows"] = None
+
             result[code] = merged
 
         return result
+
+    @staticmethod
+    def _normalize_travel_rows(rows: Any, limit: int = 10) -> list[dict[str, Any]]:
+        """Normalize raw /app/api/travel/v1/page rows into compact dicts."""
+        if not isinstance(rows, list):
+            return []
+        trips: list[dict[str, Any]] = []
+        for row in rows[:limit]:
+            if not isinstance(row, dict):
+                continue
+            driver_hours = row.get("driverTime")
+            duration_min: float | None = None
+            if driver_hours is not None:
+                try:
+                    duration_min = round(float(driver_hours) * 60.0, 0)
+                except (TypeError, ValueError):
+                    duration_min = None
+            accel_raw = row.get("accelerateTimes")
+            try:
+                accel_times = int(accel_raw) if accel_raw is not None else 0
+            except (TypeError, ValueError):
+                accel_times = 0
+            trips.append(
+                {
+                    "start_time": row.get("startTime"),
+                    "end_time": row.get("realityEndTime") or row.get("endTime"),
+                    "start_address": row.get("startAddress"),
+                    "end_address": row.get("realityEndAddress")
+                    or row.get("endAddress"),
+                    "mileage": row.get("mileage"),
+                    "duration_min": duration_min,
+                    "avg_speed": row.get("avgSpeed"),
+                    "max_speed": row.get("maxSpeed"),
+                    "accelerate_times": accel_times,
+                }
+            )
+        return trips

@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 DOMAIN = "honda_sundiro"
+VERSION = "0.2.0"
+FRONTEND_ASSET_VER = "0.2.0.4"
+FRONTEND_URL_BASE = "/honda-sundiro-card"
 BASE_URL = "https://crmlot-app.honda-sundiro.com"
 
 DEFAULT_AREA_CODE = "86"
@@ -18,7 +21,7 @@ CONF_VEHICLES = "vehicles"
 CONF_VEHICLE_CODE = "vehicle_code"
 CONF_SCAN_INTERVAL = "scan_interval"
 
-PLATFORMS = ["sensor", "binary_sensor", "device_tracker"]
+PLATFORMS = ["sensor", "binary_sensor", "device_tracker", "image"]
 
 DEFAULT_HEADERS = {
     "user-agent": "Dart/3.5 (dart:io)",

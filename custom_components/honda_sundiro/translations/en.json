@@ -68,6 +68,9 @@
     },
     "device_tracker": {
       "vehicle_location": { "name": "Vehicle Location" }
+    },
+    "image": {
+      "vehicle_image": { "name": "Vehicle Image" }
     }
   }
 }

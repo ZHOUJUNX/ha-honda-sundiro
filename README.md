@@ -12,6 +12,7 @@
 
 - **图形化短信登录**：在 Home Assistant UI 中输入手机号、接收短信验证码即可完成登录，无需手动抓包提取 Token。
 - **纯只读设计**：仅调用只读查询接口，不提供、不触发任何远程控车或锁车指令。
+- **内置官方风格卡片（v0.2.0+）**：集成加载后自动注册 `custom:honda-sundiro-card`，无需手动添加 Lovelace 资源；内置冰蓝渐变车身外观（通用适配所有车型 `vehicleImg`）、油量格数、电瓶电压、胎压、高德 GCJ-02 实时小地图，以及点击「骑行统计 ›」展开的近 90 天历史骑行按需分页列表。
 - **自动重新认证**：新大洲本田采用单端登录策略；当 Token 失效或被其他设备踢下线时，自动触发 Home Assistant 原生「重新认证」短信弹窗。
 - **零外部依赖**：仅使用 Home Assistant 内置 `aiohttp`，无需安装额外 Python 依赖包。
 
@@ -19,10 +20,11 @@
 
 | 实体类型 | 指标名称 | 单位 / 说明 |
 |---|---|---|
-| `sensor` | 电瓶电压 | `V` |
+| `image` | 车辆外观图 | 官方透明底车辆图片（通用适配所有车型） |
+| `sensor` | 电瓶电压 | `V`（精确至小数点后 1 位） |
 | `sensor` | 剩余油量 | `%`（根据 `fuelCap / fuelTotalCap` 计算） |
 | `sensor` | 油量格数 | `格` |
-| `sensor` | 前轮胎压 / 后轮胎压 | `bar`（自动由 kPa 换算） |
+| `sensor` | 前轮胎压 / 后轮胎压 | `bar`（自动由 kPa 换算，精确至 2 位小数） |
 | `sensor` | 4G 信号 | `格` |
 | `sensor` | 最近骑行里程 | `km` |
 | `sensor` | 最近骑行均速 / 极速 | `km/h` |
@@ -30,7 +32,33 @@
 | `sensor` | 停放位置 | 详细地址文本 |
 | `sensor` | 最后骑行时间 | 字符串时间戳 |
 | `binary_sensor` | ACC 通电状态 / 启动状态 | 开启 / 关闭 |
-| `device_tracker` | 车辆位置 | GPS 坐标（已自动由 GCJ-02 纠偏为 WGS-84） |
+| `device_tracker` | 车辆位置 | GPS 坐标（HA 原生地图自动纠偏 WGS-84，同时在属性中保留 GCJ-02 供高德小地图使用） |
+
+---
+
+## 内置 Lovelace 卡片 (`custom:honda-sundiro-card`)
+
+安装并配置集成、重启 Home Assistant 并强制刷新浏览器缓存后，即可直接在仪表盘中添加卡片，**无需手动配置前端 JS 资源**：
+
+```yaml
+type: custom:honda-sundiro-card
+```
+
+### 可选配置参数
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `entity` | string | 自动发现 | 车辆的 `device_tracker.*` 实体 ID（不填则自动匹配首个新大洲本田车辆） |
+| `image_entity` | string | 自动匹配 | 可选指定 `image.*` 车辆外观图实体 |
+| `title` | string | 车型名称 | 自定义卡片顶部显示的车辆名称 |
+| `map_provider` | string | `amap` | 地图瓦片源：`amap`（高德地图 GCJ-02，国内无偏移）或 `osm`（OpenStreetMap WGS-84） |
+| `map_zoom` | number | `16` | 地图默认缩放级别（支持 `14`–`18`，卡片内也可点 `+/-` 实时缩放） |
+| `show_tires` | boolean | `true` | 是否显示前后轮胎压 |
+| `show_map` | boolean | `true` | 是否显示当前位置小地图 |
+| `show_stats` | boolean | `true` | 是否显示最近骑行统计 |
+| `show_history` | boolean | `true` | 是否支持点击「骑行统计 ›」展开近 90 天历史骑行列表（支持 WebSocket 按需分页浏览全部记录） |
+| `history_expanded` | boolean | `false` | 是否默认展开历史骑行列表 |
+| `history_limit` | number | `5` | 每页显示的历史骑行条数（`1`–`20`，支持上一页 / 下一页翻页） |
 
 ---
 
@@ -60,9 +88,22 @@
 
 ---
 
+## 更新日志（Changelog）
+
+### v0.2.0
+- 新增通用 `image` 实体（`车辆外观图`），动态读取官方云端 `vehicleImg`，无需硬编码车型列表。
+- 新增内置自动注册 Lovelace 卡片 `custom:honda-sundiro-card`（冰蓝渐变外观、油量格数、电瓶电压、纯只读胎压、高德 GCJ-02 / OSM 实时小地图与骑行统计）。
+- 新增 `POST /app/api/travel/v1/page` 历史骑行分页接口与 `honda_sundiro/get_travel_history` WebSocket 指令，支持卡片内每页 5 条（可配）按需翻页浏览近 90 天全部骑行记录。
+- 规范传感器显示精度（电瓶电压 1 位小数、胎压 2 位小数、油量/信号取整）。
+
+### v0.1.0
+- 首个公开版本：图形化短信验证码登录、`401` 单端踢下线自动 Reauth、GCJ-02 → WGS-84 纠偏及 15 个核心只读实体。
+
+---
+
 ## English Summary
 
-Unofficial, read-only Home Assistant custom integration for **Sundiro Honda (新大洲本田)** connected motorcycles/scooters (e.g. NS125LA). Features UI-based SMS OTP login, automatic vehicle discovery, GCJ-02 to WGS-84 GPS conversion, re-authentication flow on session expiry, and zero external dependencies.
+Unofficial, read-only Home Assistant custom integration for **Sundiro Honda (新大洲本田)** connected motorcycles/scooters (e.g. NS125LA). Features UI-based SMS OTP login, automatic vehicle discovery, a universal `image` entity (`vehicleImg`), an auto-registered Lovelace card (`custom:honda-sundiro-card`) with an embedded GCJ-02 Amap / OSM mini-map, on-demand paginated riding history via WebSocket, GCJ-02 to WGS-84 GPS conversion, re-authentication flow on session expiry, and zero external dependencies.
 
 ## 免责声明 / Disclaimer
 

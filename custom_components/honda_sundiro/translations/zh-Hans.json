@@ -68,6 +68,9 @@
     },
     "device_tracker": {
       "vehicle_location": { "name": "车辆位置" }
+    },
+    "image": {
+      "vehicle_image": { "name": "车辆外观图" }
     }
   }
 }

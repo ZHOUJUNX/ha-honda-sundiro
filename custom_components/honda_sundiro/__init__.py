@@ -2,26 +2,150 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+from typing import Any
+
+import voluptuous as vol
+
+from homeassistant.components import websocket_api
+from homeassistant.components.frontend import add_extra_js_url
+from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .api import HondaSundiroApi
-from .const import CONF_TOKEN, PLATFORMS
+from .api import HondaSundiroApi, HondaSundiroAuthError, HondaSundiroError
+from .const import (
+    CONF_TOKEN,
+    DOMAIN,
+    FRONTEND_ASSET_VER,
+    FRONTEND_URL_BASE,
+    PLATFORMS,
+)
 from .coordinator import HondaSundiroCoordinator
 
 HondaSundiroConfigEntry = ConfigEntry[HondaSundiroCoordinator]
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "honda_sundiro/get_travel_history",
+        vol.Required("vehicle_code"): str,
+        vol.Optional("page_num", default=1): vol.All(
+            vol.Coerce(int), vol.Range(min=1, max=200)
+        ),
+        vol.Optional("page_size", default=10): vol.All(
+            vol.Coerce(int), vol.Range(min=1, max=20)
+        ),
+        vol.Optional("days", default=90): vol.All(
+            vol.Coerce(int), vol.Range(min=1, max=365)
+        ),
+    }
+)
+@websocket_api.async_response
+async def _ws_get_travel_history(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Fetch a page of riding trip history on demand for the Lovelace card."""
+    vehicle_code: str = msg["vehicle_code"]
+    page_num: int = msg["page_num"]
+    page_size: int = msg["page_size"]
+    days: int = msg["days"]
+
+    coordinators: dict[str, HondaSundiroCoordinator] = hass.data.get(
+        DOMAIN, {}
+    ).get("coordinators", {})
+    target: HondaSundiroCoordinator | None = None
+    for coord in coordinators.values():
+        if coord.data and vehicle_code in coord.data:
+            target = coord
+            break
+
+    if target is None:
+        connection.send_error(msg["id"], "not_found", "Vehicle not found")
+        return
+
+    try:
+        data = await target.api.get_travel_history(
+            vehicle_code,
+            page_num=page_num,
+            page_size=page_size,
+            days=days,
+        )
+    except HondaSundiroAuthError as err:
+        target.entry.async_start_reauth(hass)
+        connection.send_error(msg["id"], "auth_failed", str(err))
+        return
+    except HondaSundiroError as err:
+        connection.send_error(msg["id"], "api_error", str(err))
+        return
+
+    rows = target._normalize_travel_rows(data.get("rows"), limit=page_size)
+    try:
+        total_rows = int(data.get("totalRows") or 0)
+    except (TypeError, ValueError):
+        total_rows = len(rows)
+    try:
+        total_pages = int(data.get("totalPages") or 0)
+    except (TypeError, ValueError):
+        total_pages = 0
+    if total_pages <= 0 and total_rows > 0:
+        total_pages = (total_rows + page_size - 1) // page_size
+
+    connection.send_result(
+        msg["id"],
+        {
+            "total_rows": total_rows,
+            "page_num": page_num,
+            "page_size": page_size,
+            "total_pages": total_pages,
+            "rows": rows,
+        },
+    )
+
+
+async def _async_register_frontend(hass: HomeAssistant) -> None:
+    """Register the bundled Lovelace card static path and JS module once."""
+    domain_data = hass.data.setdefault(DOMAIN, {})
+    if not domain_data.get("ws_registered"):
+        websocket_api.async_register_command(hass, _ws_get_travel_history)
+        domain_data["ws_registered"] = True
+
+    if domain_data.get("frontend_registered"):
+        return
+
+    frontend_dir = Path(__file__).parent / "frontend"
+    await hass.http.async_register_static_paths(
+        [
+            StaticPathConfig(
+                FRONTEND_URL_BASE,
+                str(frontend_dir),
+                cache_headers=False,
+            )
+        ]
+    )
+    add_extra_js_url(
+        hass, f"{FRONTEND_URL_BASE}/honda-sundiro-card.js?v={FRONTEND_ASSET_VER}"
+    )
+    domain_data["frontend_registered"] = True
 
 
 async def async_setup_entry(
     hass: HomeAssistant, entry: HondaSundiroConfigEntry
 ) -> bool:
     """Set up Honda Sundiro from a config entry."""
+    await _async_register_frontend(hass)
+
     session = async_get_clientsession(hass)
     api = HondaSundiroApi(session, token=entry.data.get(CONF_TOKEN))
     coordinator = HondaSundiroCoordinator(hass, entry, api)
     await coordinator.async_config_entry_first_refresh()
 
+    hass.data.setdefault(DOMAIN, {}).setdefault("coordinators", {})[
+        entry.entry_id
+    ] = coordinator
     entry.runtime_data = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
@@ -38,4 +162,7 @@ async def async_unload_entry(
     hass: HomeAssistant, entry: HondaSundiroConfigEntry
 ) -> bool:
     """Unload a config entry."""
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    if unloaded:
+        hass.data.get(DOMAIN, {}).get("coordinators", {}).pop(entry.entry_id, None)
+    return unloaded

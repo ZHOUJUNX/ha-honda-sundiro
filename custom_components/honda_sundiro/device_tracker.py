@@ -66,8 +66,54 @@ class HondaSundiroTracker(HondaSundiroEntity, TrackerEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         data = self.vehicle_data
+
+        def _float_or_none(val: Any) -> float | None:
+            if val is None:
+                return None
+            try:
+                return float(val)
+            except (TypeError, ValueError):
+                return None
+
+        def _tire_bar(val: Any) -> float | None:
+            num = _float_or_none(val)
+            if num is None or num <= 0:
+                return None
+            return round(num / 100.0, 2)
+
+        def _ride_minutes(val: Any) -> float | None:
+            num = _float_or_none(val)
+            if num is None:
+                return None
+            return round(num * 60.0, 1)
+
         return {
-            "address": data.get("vehiclePosition") or data.get("realityEndAddress"),
+            "address": (
+                data.get("vehiclePosition")
+                or data.get("realityEndAddress")
+                or data.get("endAddress")
+            ),
             "device_time": data.get("deviceTime"),
             "satellites": data.get("satellites"),
+            "latitude_gcj": _float_or_none(data.get("vehicleLatitude")),
+            "longitude_gcj": _float_or_none(data.get("vehicleLongitude")),
+            "vehicle_img": data.get("vehicleImg"),
+            "model_name": data.get("vehicleModelName"),
+            "fuel_cap": _float_or_none(data.get("fuelCap")),
+            "fuel_total_cap": _float_or_none(data.get("fuelTotalCap")),
+            "battery_voltage": _float_or_none(data.get("smallBatteryVoltage")),
+            "front_tire_pressure": _tire_bar(data.get("frontTirePressure")),
+            "rear_tire_pressure": _tire_bar(data.get("rearTirePressure")),
+            "gsm_signal": data.get("gsmSignal"),
+            "acc": bool(data.get("acc")),
+            "starting": bool(data.get("starting")),
+            "cycling_mileage": _float_or_none(data.get("cyclingMileage")),
+            "duration_ride_min": _ride_minutes(data.get("durationRide")),
+            "average_speed": _float_or_none(data.get("averageSpeed")),
+            "max_speed": _float_or_none(data.get("maxSpeed")),
+            "last_ride_end_time": data.get("realityEndTime") or data.get("endTime"),
+            "travel_total_rows": data.get("travel_total_rows"),
+            "travel_history": data.get("travel_history", []),
+            "vehicle_code": self._vehicle_code,
+            "integration": "honda_sundiro",
         }
