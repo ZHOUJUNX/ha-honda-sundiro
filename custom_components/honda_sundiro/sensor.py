@@ -183,6 +183,30 @@ SENSORS: tuple[HondaSundiroSensorDescription, ...] = (
         icon="mdi:clock-outline",
         value_fn=lambda d: d.get("realityEndTime") or d.get("endTime"),
     ),
+    HondaSundiroSensorDescription(
+        key="total_mileage",
+        translation_key="total_mileage",
+        device_class=SensorDeviceClass.DISTANCE,
+        native_unit_of_measurement=UnitOfLength.KILOMETERS,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        suggested_display_precision=1,
+        icon="mdi:counter",
+        value_fn=lambda d: d.get("totalMileage"),
+    ),
+    HondaSundiroSensorDescription(
+        key="month_mileage",
+        translation_key="month_mileage",
+        device_class=SensorDeviceClass.DISTANCE,
+        native_unit_of_measurement=UnitOfLength.KILOMETERS,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+        icon="mdi:map-marker-path",
+        value_fn=lambda d: (
+            round(float(d["monthMileage"]), 1)
+            if d.get("monthMileage") is not None
+            else None
+        ),
+    ),
 )
 
 

@@ -60,7 +60,9 @@
       "last_ride_max_speed": { "name": "最近骑行极速" },
       "last_ride_duration": { "name": "最近骑行时长" },
       "parked_address": { "name": "停放位置" },
-      "last_ride_end_time": { "name": "最后骑行时间" }
+      "last_ride_end_time": { "name": "最后骑行时间" },
+      "total_mileage": { "name": "总里程" },
+      "month_mileage": { "name": "近 30 天里程" }
     },
     "binary_sensor": {
       "acc": { "name": "ACC 通电状态" },

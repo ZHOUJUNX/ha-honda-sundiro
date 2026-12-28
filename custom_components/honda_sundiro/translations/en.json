@@ -60,7 +60,9 @@
       "last_ride_max_speed": { "name": "Last Ride Max Speed" },
       "last_ride_duration": { "name": "Last Ride Duration" },
       "parked_address": { "name": "Parked Address" },
-      "last_ride_end_time": { "name": "Last Ride Time" }
+      "last_ride_end_time": { "name": "Last Ride Time" },
+      "total_mileage": { "name": "Total Mileage" },
+      "month_mileage": { "name": "30-Day Mileage" }
     },
     "binary_sensor": {
       "acc": { "name": "ACC Power" },

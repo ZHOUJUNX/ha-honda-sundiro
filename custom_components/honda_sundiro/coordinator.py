@@ -96,6 +96,21 @@ class HondaSundiroCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
             except (TypeError, ValueError):
                 merged["travel_total_rows"] = None
 
+            riding_info: dict[str, Any] = {}
+            try:
+                riding_info = await self.api.get_riding_info(code, days=30)
+            except HondaSundiroAuthError as err:
+                raise ConfigEntryAuthFailed(str(err)) from err
+            except HondaSundiroApiError as err:
+                _LOGGER.warning(
+                    "Failed to fetch riding info for %s: %s", code, err
+                )
+
+            if riding_info:
+                merged["totalMileage"] = riding_info.get("totalMileage")
+                merged["monthMileage"] = riding_info.get("accumulatedMileage")
+                merged["monthDurationHours"] = riding_info.get("cumulativeDuration")
+
             result[code] = merged
 
         return result
@@ -123,6 +138,7 @@ class HondaSundiroCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
                 accel_times = 0
             trips.append(
                 {
+                    "travel_code": row.get("travelCode"),
                     "start_time": row.get("startTime"),
                     "end_time": row.get("realityEndTime") or row.get("endTime"),
                     "start_address": row.get("startAddress"),

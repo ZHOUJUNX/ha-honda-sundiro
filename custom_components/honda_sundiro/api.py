@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 import time
 from typing import Any
+from urllib.parse import quote
 
 import aiohttp
 
@@ -193,6 +194,31 @@ class HondaSundiroApi:
             return {}
         return data
 
+    async def get_travel_gps(self, travel_code: str) -> dict[str, Any]:
+        """Fetch GPS trajectory points for a specific trip."""
+        encoded = quote(travel_code, safe="")
+        data = await self._request(
+            "GET", f"/app/api/travel/v1/search/gps?travelCode={encoded}"
+        )
+        if not isinstance(data, dict):
+            return {}
+        return data
+
+    async def get_riding_info(
+        self, vehicle_code: str, *, days: int = 30
+    ) -> dict[str, Any]:
+        """Fetch odometer and riding summary over a time window."""
+        end_ms = int(time.time() * 1000)
+        start_ms = end_ms - days * 86400 * 1000
+        encoded_code = quote(vehicle_code, safe="")
+        data = await self._request(
+            "GET",
+            f"/app/api/travel/v1/ridingInfo?startTime={start_ms}&endTime={end_ms}&vehicleCode={encoded_code}",
+        )
+        if not isinstance(data, dict):
+            return {}
+        return data
+
     async def get_travel_history(
         self,
         vehicle_code: str,
@@ -200,20 +226,51 @@ class HondaSundiroApi:
         page_num: int = 1,
         page_size: int = 10,
         days: int = 90,
+        start_ms: int | None = None,
+        end_ms: int | None = None,
     ) -> dict[str, Any]:
         """Fetch paginated riding trip history for the given vehicle."""
-        end_ms = int(time.time() * 1000)
-        start_ms = end_ms - days * 86400 * 1000
+        resolved_end = end_ms if end_ms is not None else int(time.time() * 1000)
+        resolved_start = (
+            start_ms
+            if start_ms is not None
+            else resolved_end - days * 86400 * 1000
+        )
         data = await self._request(
             "POST",
             "/app/api/travel/v1/page",
             json_body={
                 "pageNum": page_num,
                 "pageSize": page_size,
-                "startTime": start_ms,
-                "endTime": end_ms,
+                "startTime": resolved_start,
+                "endTime": resolved_end,
                 "vehicleCode": vehicle_code,
             },
+        )
+        if not isinstance(data, dict):
+            return {}
+        return data
+
+    async def get_travel_gps(self, travel_code: str) -> dict[str, Any]:
+        """Fetch GPS trajectory points for a specific trip."""
+        encoded = quote(travel_code, safe="")
+        data = await self._request(
+            "GET", f"/app/api/travel/v1/search/gps?travelCode={encoded}"
+        )
+        if not isinstance(data, dict):
+            return {}
+        return data
+
+    async def get_riding_info(
+        self, vehicle_code: str, *, days: int = 30
+    ) -> dict[str, Any]:
+        """Fetch odometer and riding summary over a time window."""
+        end_ms = int(time.time() * 1000)
+        start_ms = end_ms - days * 86400 * 1000
+        encoded_code = quote(vehicle_code, safe="")
+        data = await self._request(
+            "GET",
+            f"/app/api/travel/v1/ridingInfo?startTime={start_ms}&endTime={end_ms}&vehicleCode={encoded_code}",
         )
         if not isinstance(data, dict):
             return {}

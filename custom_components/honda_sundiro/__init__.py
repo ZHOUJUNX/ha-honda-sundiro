@@ -40,6 +40,8 @@ HondaSundiroConfigEntry = ConfigEntry[HondaSundiroCoordinator]
         vol.Optional("days", default=90): vol.All(
             vol.Coerce(int), vol.Range(min=1, max=365)
         ),
+        vol.Optional("start_ms"): vol.Coerce(int),
+        vol.Optional("end_ms"): vol.Coerce(int),
     }
 )
 @websocket_api.async_response
@@ -53,6 +55,8 @@ async def _ws_get_travel_history(
     page_num: int = msg["page_num"]
     page_size: int = msg["page_size"]
     days: int = msg["days"]
+    start_ms: int | None = msg.get("start_ms")
+    end_ms: int | None = msg.get("end_ms")
 
     coordinators: dict[str, HondaSundiroCoordinator] = hass.data.get(
         DOMAIN, {}
@@ -73,6 +77,8 @@ async def _ws_get_travel_history(
             page_num=page_num,
             page_size=page_size,
             days=days,
+            start_ms=start_ms,
+            end_ms=end_ms,
         )
     except HondaSundiroAuthError as err:
         target.entry.async_start_reauth(hass)
@@ -106,11 +112,80 @@ async def _ws_get_travel_history(
     )
 
 
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "honda_sundiro/get_travel_gps",
+        vol.Required("vehicle_code"): str,
+        vol.Required("travel_code"): str,
+    }
+)
+@websocket_api.async_response
+async def _ws_get_travel_gps(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Fetch GPS trajectory points for a specific trip."""
+    vehicle_code: str = msg["vehicle_code"]
+    travel_code: str = msg["travel_code"]
+
+    coordinators: dict[str, HondaSundiroCoordinator] = hass.data.get(
+        DOMAIN, {}
+    ).get("coordinators", {})
+    target: HondaSundiroCoordinator | None = None
+    for coord in coordinators.values():
+        if coord.data and vehicle_code in coord.data:
+            target = coord
+            break
+
+    if target is None:
+        connection.send_error(msg["id"], "not_found", "Vehicle not found")
+        return
+
+    try:
+        data = await target.api.get_travel_gps(travel_code)
+    except HondaSundiroAuthError as err:
+        target.entry.async_start_reauth(hass)
+        connection.send_error(msg["id"], "auth_failed", str(err))
+        return
+    except HondaSundiroError as err:
+        connection.send_error(msg["id"], "api_error", str(err))
+        return
+
+    raw_points = data.get("points") if isinstance(data, dict) else []
+    points: list[list[float]] = []
+    if isinstance(raw_points, list):
+        for pt in raw_points:
+            if not isinstance(pt, dict):
+                continue
+            lat = pt.get("latitude")
+            lon = pt.get("longitude")
+            if lat is None or lon is None:
+                continue
+            try:
+                lat_f = float(lat)
+                lon_f = float(lon)
+                spd_kmh = round(float(pt.get("speed") or 0.0) * 3.6, 1)
+            except (TypeError, ValueError):
+                continue
+            points.append([lat_f, lon_f, spd_kmh])
+
+    connection.send_result(
+        msg["id"],
+        {
+            "travel_code": travel_code,
+            "point_count": len(points),
+            "points": points,
+        },
+    )
+
+
 async def _async_register_frontend(hass: HomeAssistant) -> None:
     """Register the bundled Lovelace card static path and JS module once."""
     domain_data = hass.data.setdefault(DOMAIN, {})
     if not domain_data.get("ws_registered"):
         websocket_api.async_register_command(hass, _ws_get_travel_history)
+        websocket_api.async_register_command(hass, _ws_get_travel_gps)
         domain_data["ws_registered"] = True
 
     if domain_data.get("frontend_registered"):
@@ -128,6 +203,9 @@ async def _async_register_frontend(hass: HomeAssistant) -> None:
     )
     add_extra_js_url(
         hass, f"{FRONTEND_URL_BASE}/honda-sundiro-card.js?v={FRONTEND_ASSET_VER}"
+    )
+    add_extra_js_url(
+        hass, f"{FRONTEND_URL_BASE}/honda-sundiro-trips-card.js?v={FRONTEND_ASSET_VER}"
     )
     domain_data["frontend_registered"] = True
 

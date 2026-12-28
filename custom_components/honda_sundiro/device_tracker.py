@@ -112,6 +112,8 @@ class HondaSundiroTracker(HondaSundiroEntity, TrackerEntity):
             "average_speed": _float_or_none(data.get("averageSpeed")),
             "max_speed": _float_or_none(data.get("maxSpeed")),
             "last_ride_end_time": data.get("realityEndTime") or data.get("endTime"),
+            "total_mileage": _float_or_none(data.get("totalMileage")),
+            "month_mileage": _float_or_none(data.get("monthMileage")),
             "travel_total_rows": data.get("travel_total_rows"),
             "travel_history": data.get("travel_history", []),
             "vehicle_code": self._vehicle_code,

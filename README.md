@@ -12,7 +12,7 @@
 
 - **图形化短信登录**：在 Home Assistant UI 中输入手机号、接收短信验证码即可完成登录，无需手动抓包提取 Token。
 - **纯只读设计**：仅调用只读查询接口，不提供、不触发任何远程控车或锁车指令。
-- **内置官方风格卡片（v0.2.0+）**：集成加载后自动注册 `custom:honda-sundiro-card`，无需手动添加 Lovelace 资源；内置冰蓝渐变车身外观（通用适配所有车型 `vehicleImg`）、油量格数、电瓶电压、胎压、高德 GCJ-02 实时小地图，以及点击「骑行统计 ›」展开的近 90 天历史骑行按需分页列表。
+- **内置自适应主题卡片（v0.2.0 / v0.3.0+）**：集成加载后自动注册 `custom:honda-sundiro-card` 与 `custom:honda-sundiro-trips-card`，无需手动添加 Lovelace 资源；主卡片跟随 Home Assistant 原生浅色/深色主题自动切换，提供车身外观（通用适配所有车型 `vehicleImg`）、油量格数、电瓶电压、胎压、高德 GCJ-02 实时小地图（`320px`），以及独立行程轨迹回放卡片。
 - **自动重新认证**：新大洲本田采用单端登录策略；当 Token 失效或被其他设备踢下线时，自动触发 Home Assistant 原生「重新认证」短信弹窗。
 - **零外部依赖**：仅使用 Home Assistant 内置 `aiohttp`，无需安装额外 Python 依赖包。
 
@@ -26,6 +26,8 @@
 | `sensor` | 油量格数 | `格` |
 | `sensor` | 前轮胎压 / 后轮胎压 | `bar`（自动由 kPa 换算，精确至 2 位小数） |
 | `sensor` | 4G 信号 | `格` |
+| `sensor` | 总里程 | `km`（车辆累计总里程） |
+| `sensor` | 近 30 天里程 | `km`（最近 30 天累计骑行里程） |
 | `sensor` | 最近骑行里程 | `km` |
 | `sensor` | 最近骑行均速 / 极速 | `km/h` |
 | `sensor` | 最近骑行时长 | `min` |
@@ -38,13 +40,19 @@
 
 ## 内置 Lovelace 卡片 (`custom:honda-sundiro-card`)
 
-安装并配置集成、重启 Home Assistant 并强制刷新浏览器缓存后，即可直接在仪表盘中添加卡片，**无需手动配置前端 JS 资源**：
+安装并配置集成、重启 Home Assistant 并强制刷新浏览器缓存后，即可直接在仪表盘中添加主卡片与独立行程轨迹卡片，**无需手动配置前端 JS 资源**：
 
 ```yaml
 type: custom:honda-sundiro-card
 ```
 
-### 可选配置参数
+```yaml
+type: custom:honda-sundiro-trips-card
+```
+
+### 主卡片 (`custom:honda-sundiro-card`) 可选配置参数
+
+主卡片使用 Home Assistant 原生 `--ha-card-background` 与自适应明暗主题变量（自动跟随系统浅色/深色模式），内置 `320px` 高度高德 GCJ-02 / OSM 实时小地图。
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
@@ -59,6 +67,21 @@ type: custom:honda-sundiro-card
 | `show_history` | boolean | `true` | 是否支持点击「骑行统计 ›」展开近 90 天历史骑行列表（支持 WebSocket 按需分页浏览全部记录） |
 | `history_expanded` | boolean | `false` | 是否默认展开历史骑行列表 |
 | `history_limit` | number | `5` | 每页显示的历史骑行条数（`1`–`20`，支持上一页 / 下一页翻页） |
+
+### 行程轨迹卡片 (`custom:honda-sundiro-trips-card`)
+
+仿照主流车联网行程卡片设计，支持多维度筛选与真实 GPS 轨迹回放：
+- **时间筛选**：支持 `7 天` / `30 天` / `90 天` 快捷切换，以及「选择月份」下拉列表按月查看（每页 5 条，支持翻页）。
+- **日分组与缩略图**：按日期自动折叠/展开分组；每条行程内嵌 `108×72` 高德静态缩略图，并按实时速度渲染速度渐变色轨迹线。
+- **轨迹详情回放**：点击任意行程即可展开 `320px` 交互式完整轨迹地图（含起终点标注、速度分段着色、里程/时长/极速/均速与起止地址）。
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `entity` | string | 自动发现 | 车辆的 `device_tracker.*` 实体 ID（不填则自动匹配首个新大洲本田车辆） |
+| `title` | string | `行程` | 自定义卡片顶部标题 |
+| `map_provider` | string | `amap` | 地图瓦片源：`amap`（高德地图 GCJ-02）或 `osm`（OpenStreetMap WGS-84） |
+| `page_size` | number | `5` | 每页显示的行程条数（`1`–`20`） |
+| `default_range` | string | `30d` | 默认时间范围：`7d`、`30d` 或 `90d` |
 
 ---
 
@@ -90,6 +113,12 @@ type: custom:honda-sundiro-card
 
 ## 更新日志（Changelog）
 
+### v0.3.0
+- 新增 `GET /app/api/travel/v1/search/gps` 真实 GPS 轨迹点接口、`GET /app/api/travel/v1/ridingInfo` 骑行统计汇总接口，以及 `honda_sundiro/get_travel_gps` WebSocket 指令。
+- 新增 `total_mileage`（总里程）与 `month_mileage`（近 30 天里程）只读传感器。
+- 主卡片 `custom:honda-sundiro-card` 移除固定蓝色背景，全面支持 Home Assistant 原生浅色/深色（Light/Dark）自适应主题，并将地图高度统一为 `320px`。
+- 新增独立行程轨迹卡片 `custom:honda-sundiro-trips-card`，支持 `7 天 / 30 天 / 90 天 + 选择月份` 筛选、按日分组折叠、`108×72` 速度渐变轨迹缩略图、点击展开 `320px` 完整 GPS 轨迹回放与 5 条/页翻页。
+
 ### v0.2.0
 - 新增通用 `image` 实体（`车辆外观图`），动态读取官方云端 `vehicleImg`，无需硬编码车型列表。
 - 新增内置自动注册 Lovelace 卡片 `custom:honda-sundiro-card`（冰蓝渐变外观、油量格数、电瓶电压、纯只读胎压、高德 GCJ-02 / OSM 实时小地图与骑行统计）。
@@ -103,7 +132,7 @@ type: custom:honda-sundiro-card
 
 ## English Summary
 
-Unofficial, read-only Home Assistant custom integration for **Sundiro Honda (新大洲本田)** connected motorcycles/scooters (e.g. NS125LA). Features UI-based SMS OTP login, automatic vehicle discovery, a universal `image` entity (`vehicleImg`), an auto-registered Lovelace card (`custom:honda-sundiro-card`) with an embedded GCJ-02 Amap / OSM mini-map, on-demand paginated riding history via WebSocket, GCJ-02 to WGS-84 GPS conversion, re-authentication flow on session expiry, and zero external dependencies.
+Unofficial, read-only Home Assistant custom integration for **Sundiro Honda (新大洲本田)** connected motorcycles/scooters (e.g. NS125LA). Features UI-based SMS OTP login, automatic vehicle discovery, a universal `image` entity (`vehicleImg`), total & 30-day odometer sensors, two auto-registered Lovelace cards (`custom:honda-sundiro-card` with native Light/Dark theming and a `320px` GCJ-02 Amap / OSM mini-map, plus `custom:honda-sundiro-trips-card` with `7d/30d/90d/month` filtering, speed-colored GPS trajectory thumbnails, and full route playback via WebSocket), GCJ-02 to WGS-84 GPS conversion, re-authentication flow on session expiry, and zero external dependencies.
 
 ## 免责声明 / Disclaimer
 

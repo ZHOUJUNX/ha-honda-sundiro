@@ -150,7 +150,14 @@ class HondaSundiroCard extends HTMLElement {
   }
 
   getCardSize() {
-    return 6;
+    return 8;
+  }
+
+  _isDarkMode() {
+    if (typeof this._hass?.themes?.darkMode === "boolean") {
+      return this._hass.themes.darkMode;
+    }
+    return Boolean(window.matchMedia?.("(prefers-color-scheme: dark)")?.matches);
   }
 
   _findTrackerEntity() {
@@ -247,23 +254,24 @@ class HondaSundiroCard extends HTMLElement {
 
   _render() {
     if (!this.shadowRoot) return;
+    const isDark = this._isDarkMode();
     const tracker = this._findTrackerEntity();
 
     if (!tracker) {
-      const emptySig = `empty:${this._config.entity || ""}`;
+      const emptySig = `empty:${this._config.entity || ""}:${isDark}`;
       if (this._lastSig === emptySig) return;
       this._lastSig = emptySig;
       this.shadowRoot.innerHTML = `
         <style>
           ha-card {
             padding: 20px;
-            border-radius: 20px;
-            background: linear-gradient(180deg, #eef4fc 0%, #c8dcf7 100%);
-            color: #1c273b;
+            border-radius: var(--ha-card-border-radius, 16px);
+            background: var(--ha-card-background, var(--card-background-color, #ffffff));
+            color: var(--primary-text-color);
             font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
           }
           .empty-title { font-weight: 700; font-size: 15px; margin-bottom: 6px; }
-          .empty-desc { font-size: 13px; color: #475569; line-height: 1.5; }
+          .empty-desc { font-size: 13px; color: var(--secondary-text-color); line-height: 1.5; }
         </style>
         <ha-card>
           <div class="empty-title">SUNDIRO HONDA</div>
@@ -282,6 +290,7 @@ class HondaSundiroCard extends HTMLElement {
     const attrs = tracker.attributes || {};
     const imageSrc = this._resolveImageSrc(tracker);
     const sig = JSON.stringify([
+      isDark,
       tracker.entity_id,
       tracker.state,
       tracker.last_updated,
@@ -510,17 +519,31 @@ class HondaSundiroCard extends HTMLElement {
       <style>
         :host {
           display: block;
+          --hs-bg: var(--ha-card-background, var(--card-background-color, ${isDark ? "#1c1c1e" : "#ffffff"}));
+          --hs-text: var(--primary-text-color, ${isDark ? "#f1f5f9" : "#182235"});
+          --hs-text-strong: var(--primary-text-color, ${isDark ? "#f8fafc" : "#141e30"});
+          --hs-muted: var(--secondary-text-color, ${isDark ? "#94a3b8" : "#64748b"});
+          --hs-border: var(--divider-color, ${isDark ? "rgba(255, 255, 255, 0.10)" : "rgba(15, 23, 42, 0.08)"});
+          --hs-panel: ${isDark ? "rgba(255, 255, 255, 0.05)" : "rgba(15, 23, 42, 0.04)"};
+          --hs-pill: ${isDark ? "rgba(255, 255, 255, 0.07)" : "rgba(255, 255, 255, 0.85)"};
+          --hs-trip-bg: ${isDark ? "rgba(255, 255, 255, 0.05)" : "rgba(255, 255, 255, 0.85)"};
+          --hs-btn-bg: ${isDark ? "rgba(30, 41, 59, 0.90)" : "rgba(255, 255, 255, 0.92)"};
+          --hs-btn-text: ${isDark ? "#f1f5f9" : "#1e293b"};
+          --hs-sig-active: ${isDark ? "#f1f5f9" : "#1e293b"};
+          --hs-sig-idle: ${isDark ? "rgba(148, 163, 184, 0.28)" : "rgba(100, 116, 139, 0.28)"};
+          --hs-fuel-empty: ${isDark ? "rgba(148, 163, 184, 0.28)" : "rgba(148, 163, 184, 0.35)"};
+          --hs-map-filter: ${isDark ? "brightness(0.84) contrast(1.06)" : "none"};
         }
         ha-card {
           position: relative;
           overflow: hidden;
-          border-radius: 20px;
+          border-radius: var(--ha-card-border-radius, 16px);
           padding: 18px 16px 16px;
-          background: linear-gradient(180deg, #eff5fd 0%, #c8dcf7 46%, #a6c1ec 100%);
-          color: #182235;
+          background: var(--hs-bg);
+          color: var(--hs-text);
           font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
-          box-shadow: 0 8px 24px rgba(20, 42, 82, 0.10);
-          border: 1px solid rgba(255, 255, 255, 0.65);
+          box-shadow: var(--ha-card-box-shadow, none);
+          border: 1px solid var(--hs-border);
         }
         .header {
           display: flex;
@@ -537,7 +560,7 @@ class HondaSundiroCard extends HTMLElement {
           font-size: 9px;
           font-weight: 800;
           letter-spacing: 2.2px;
-          color: #1f2a3c;
+          color: var(--hs-text);
           line-height: 1;
           margin-bottom: 2px;
         }
@@ -545,7 +568,7 @@ class HondaSundiroCard extends HTMLElement {
           font-size: 18px;
           font-weight: 900;
           letter-spacing: 1.5px;
-          color: #111827;
+          color: var(--hs-text-strong);
           line-height: 1;
           font-family: Georgia, "Times New Roman", serif;
         }
@@ -553,7 +576,7 @@ class HondaSundiroCard extends HTMLElement {
           margin-top: 5px;
           font-size: 12px;
           font-weight: 600;
-          color: #465875;
+          color: var(--hs-muted);
         }
         .header-right {
           display: flex;
@@ -570,27 +593,27 @@ class HondaSundiroCard extends HTMLElement {
         .sig-bar {
           width: 3px;
           border-radius: 1.5px;
-          background: rgba(100, 116, 139, 0.3);
+          background: var(--hs-sig-idle);
         }
         .sig-bar.active {
-          background: #1e293b;
+          background: var(--hs-sig-active);
         }
         .status-chip {
           font-size: 11px;
           font-weight: 600;
           padding: 3px 9px;
           border-radius: 999px;
-          background: rgba(255, 255, 255, 0.58);
-          color: #475569;
+          background: var(--hs-pill);
+          color: var(--hs-muted);
           backdrop-filter: blur(8px);
         }
         .status-chip.acc {
-          background: rgba(33, 100, 216, 0.16);
-          color: #1d4ed8;
+          background: ${isDark ? "rgba(59, 130, 246, 0.24)" : "rgba(33, 100, 216, 0.16)"};
+          color: ${isDark ? "#93c5fd" : "#1d4ed8"};
         }
         .status-chip.running {
-          background: rgba(22, 163, 74, 0.18);
-          color: #15803d;
+          background: ${isDark ? "rgba(34, 197, 94, 0.24)" : "rgba(22, 163, 74, 0.18)"};
+          color: ${isDark ? "#86efac" : "#15803d"};
         }
 
         .hero-metrics {
@@ -614,14 +637,14 @@ class HondaSundiroCard extends HTMLElement {
           height: 6px;
           border-radius: 2px;
           transform: skewX(-16deg);
-          background: rgba(140, 160, 190, 0.45);
+          background: var(--hs-fuel-empty);
         }
         .fuel-seg.filled {
-          background: #2164d8;
+          background: ${isDark ? "#3b82f6" : "#2164d8"};
         }
         .metric-caption {
           font-size: 12px;
-          color: #4b5c77;
+          color: var(--hs-muted);
           font-weight: 500;
         }
         .battery-box {
@@ -630,7 +653,7 @@ class HondaSundiroCard extends HTMLElement {
         .battery-val {
           font-size: 20px;
           font-weight: 700;
-          color: #141e30;
+          color: var(--hs-text-strong);
           line-height: 1.1;
         }
         .battery-val small {
@@ -653,17 +676,17 @@ class HondaSundiroCard extends HTMLElement {
           width: 72%;
           height: 165px;
           object-fit: contain;
-          filter: drop-shadow(0 12px 14px rgba(24, 42, 78, 0.24));
+          filter: drop-shadow(0 12px 14px rgba(10, 18, 36, ${isDark ? "0.55" : "0.24"}));
           user-select: none;
         }
 
         .glass-panel {
           position: relative;
           z-index: 1;
-          background: rgba(255, 255, 255, 0.56);
+          background: var(--hs-panel);
           backdrop-filter: blur(12px);
           -webkit-backdrop-filter: blur(12px);
-          border: 1px solid rgba(255, 255, 255, 0.65);
+          border: 1px solid var(--hs-border);
           border-radius: 16px;
           padding: 28px 14px 12px;
           margin-bottom: 12px;
@@ -681,46 +704,46 @@ class HondaSundiroCard extends HTMLElement {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          background: rgba(255, 255, 255, 0.62);
+          background: var(--hs-pill);
           border-radius: 12px;
           padding: 9px 12px;
         }
         .tire-pill.warn {
-          background: rgba(254, 243, 199, 0.85);
-          border: 1px solid rgba(245, 158, 11, 0.45);
+          background: ${isDark ? "rgba(217, 119, 6, 0.25)" : "rgba(254, 243, 199, 0.85)"};
+          border: 1px solid rgba(245, 158, 11, 0.50);
         }
         .tire-label {
           font-size: 12px;
-          color: #52627b;
+          color: var(--hs-muted);
           font-weight: 500;
         }
         .tire-val {
           font-size: 15px;
           font-weight: 700;
-          color: #162238;
+          color: var(--hs-text-strong);
         }
         .tire-val small {
           font-size: 11px;
           font-weight: 500;
-          color: #52627b;
+          color: var(--hs-muted);
           margin-left: 2px;
         }
 
         .map-card {
           position: relative;
-          height: 178px;
+          height: 320px;
           border-radius: 16px;
           overflow: hidden;
           margin-bottom: 12px;
-          background: #e2e8f0;
-          border: 1px solid rgba(255, 255, 255, 0.72);
+          background: ${isDark ? "#1e293b" : "#e2e8f0"};
+          border: 1px solid var(--hs-border);
         }
         .map-card.map-empty {
           height: auto;
           padding: 14px;
           font-size: 13px;
-          color: #475569;
-          background: rgba(255, 255, 255, 0.6);
+          color: var(--hs-muted);
+          background: var(--hs-panel);
         }
         .map-tiles {
           position: absolute;
@@ -730,6 +753,7 @@ class HondaSundiroCard extends HTMLElement {
           grid-template-columns: repeat(5, 256px);
           grid-template-rows: repeat(3, 256px);
           pointer-events: none;
+          filter: var(--hs-map-filter);
         }
         .map-tile {
           width: 256px;
@@ -747,17 +771,17 @@ class HondaSundiroCard extends HTMLElement {
           gap: 4px;
           padding: 4px 9px;
           border-radius: 999px;
-          background: rgba(255, 255, 255, 0.88);
+          background: var(--hs-btn-bg);
           backdrop-filter: blur(6px);
           font-size: 12px;
           font-weight: 600;
-          color: #1e293b;
-          box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+          color: var(--hs-btn-text);
+          box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
         }
         .pin-outline {
           width: 14px;
           height: 14px;
-          color: #1e293b;
+          color: var(--hs-btn-text);
         }
         .map-controls {
           position: absolute;
@@ -772,19 +796,19 @@ class HondaSundiroCard extends HTMLElement {
           height: 26px;
           border-radius: 8px;
           border: none;
-          background: rgba(255, 255, 255, 0.9);
-          color: #1e293b;
+          background: var(--hs-btn-bg);
+          color: var(--hs-btn-text);
           font-size: 15px;
           font-weight: 700;
           line-height: 26px;
           text-align: center;
           text-decoration: none;
           cursor: pointer;
-          box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14);
+          box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18);
           padding: 0;
         }
         .map-btn:hover {
-          background: #ffffff;
+          background: ${isDark ? "#334155" : "#ffffff"};
         }
         .map-marker {
           position: absolute;
@@ -816,11 +840,11 @@ class HondaSundiroCard extends HTMLElement {
           text-align: center;
           font-size: 10px;
           font-weight: 700;
-          color: #1e293b;
-          background: rgba(255, 255, 255, 0.85);
-          border-bottom: 2px solid #1e293b;
-          border-left: 1.5px solid #1e293b;
-          border-right: 1.5px solid #1e293b;
+          color: var(--hs-btn-text);
+          background: var(--hs-btn-bg);
+          border-bottom: 2px solid var(--hs-btn-text);
+          border-left: 1.5px solid var(--hs-btn-text);
+          border-right: 1.5px solid var(--hs-btn-text);
           padding: 1px 4px;
           border-radius: 2px 2px 0 0;
         }
@@ -829,21 +853,21 @@ class HondaSundiroCard extends HTMLElement {
           overflow: hidden;
           text-overflow: ellipsis;
           white-space: nowrap;
-          background: rgba(255, 255, 255, 0.88);
+          background: var(--hs-btn-bg);
           backdrop-filter: blur(6px);
-          color: #1e293b;
+          color: var(--hs-btn-text);
           font-size: 11px;
           font-weight: 500;
           padding: 3px 8px;
           border-radius: 8px;
-          box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+          box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
         }
 
         .stats-card {
-          background: rgba(255, 255, 255, 0.56);
+          background: var(--hs-panel);
           backdrop-filter: blur(12px);
           -webkit-backdrop-filter: blur(12px);
-          border: 1px solid rgba(255, 255, 255, 0.65);
+          border: 1px solid var(--hs-border);
           border-radius: 16px;
           padding: 13px 14px 14px;
         }
@@ -859,16 +883,16 @@ class HondaSundiroCard extends HTMLElement {
           gap: 6px;
           font-size: 14px;
           font-weight: 700;
-          color: #182235;
+          color: var(--hs-text);
         }
         .stats-icon {
           width: 18px;
           height: 18px;
-          color: #182235;
+          color: var(--hs-text);
         }
         .stats-time {
           font-size: 11px;
-          color: #52627b;
+          color: var(--hs-muted);
         }
         .stats-grid {
           display: grid;
@@ -882,19 +906,19 @@ class HondaSundiroCard extends HTMLElement {
         .stat-val {
           font-size: 21px;
           font-weight: 700;
-          color: #141e30;
+          color: var(--hs-text-strong);
           line-height: 1.15;
         }
         .stat-val small {
           font-size: 12px;
           font-weight: 500;
-          color: #465875;
+          color: var(--hs-muted);
           margin-left: 2px;
         }
         .stat-label {
           margin-top: 4px;
           font-size: 11px;
-          color: #52627b;
+          color: var(--hs-muted);
         }
         .stats-header.clickable {
           cursor: pointer;
@@ -908,7 +932,7 @@ class HondaSundiroCard extends HTMLElement {
         .history-chevron {
           font-size: 16px;
           font-weight: 700;
-          color: #465875;
+          color: var(--hs-muted);
           transition: transform 0.18s ease;
           display: inline-block;
         }
@@ -918,7 +942,7 @@ class HondaSundiroCard extends HTMLElement {
         .history-list {
           margin-top: 12px;
           padding-top: 10px;
-          border-top: 1px solid rgba(100, 116, 139, 0.22);
+          border-top: 1px solid rgba(148, 163, 184, 0.24);
           display: flex;
           flex-direction: column;
           gap: 10px;
@@ -926,10 +950,10 @@ class HondaSundiroCard extends HTMLElement {
         .history-head {
           font-size: 11px;
           font-weight: 600;
-          color: #52627b;
+          color: var(--hs-muted);
         }
         .trip-item {
-          background: rgba(255, 255, 255, 0.72);
+          background: var(--hs-trip-bg);
           border-radius: 12px;
           padding: 10px 11px;
         }
@@ -942,18 +966,18 @@ class HondaSundiroCard extends HTMLElement {
         .trip-addr {
           font-size: 12px;
           font-weight: 600;
-          color: #182235;
+          color: var(--hs-text-strong);
           line-height: 1.35;
           word-break: break-all;
         }
         .trip-time {
           margin-top: 3px;
           font-size: 10px;
-          color: #64748b;
+          color: var(--hs-muted);
         }
         .trip-arrow {
           font-size: 11px;
-          color: #94a3b8;
+          color: var(--hs-muted);
           padding-top: 2px;
           letter-spacing: 1px;
         }
@@ -965,20 +989,20 @@ class HondaSundiroCard extends HTMLElement {
           grid-template-columns: 1fr 1fr;
           gap: 4px 10px;
           font-size: 11px;
-          color: #52627b;
+          color: var(--hs-muted);
         }
         .trip-metrics b {
-          color: #182235;
+          color: var(--hs-text-strong);
           font-weight: 600;
         }
         .history-status {
           text-align: center;
           padding: 16px 8px;
           font-size: 12px;
-          color: #52627b;
+          color: var(--hs-muted);
         }
         .history-status.error {
-          color: #b91c1c;
+          color: #ef4444;
         }
         .history-pager {
           display: flex;
@@ -993,13 +1017,13 @@ class HondaSundiroCard extends HTMLElement {
           padding: 6px 12px;
           font-size: 12px;
           font-weight: 600;
-          color: #182235;
-          background: rgba(255, 255, 255, 0.85);
+          color: var(--hs-btn-text);
+          background: var(--hs-btn-bg);
           cursor: pointer;
-          box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+          box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
         }
         .pager-btn:hover:not(:disabled) {
-          background: #ffffff;
+          background: ${isDark ? "#334155" : "#ffffff"};
         }
         .pager-btn:disabled {
           opacity: 0.42;
@@ -1008,7 +1032,7 @@ class HondaSundiroCard extends HTMLElement {
         .pager-info {
           font-size: 12px;
           font-weight: 600;
-          color: #465875;
+          color: var(--hs-muted);
         }
       </style>
 
