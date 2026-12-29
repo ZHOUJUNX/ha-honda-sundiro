@@ -207,6 +207,9 @@ async def _async_register_frontend(hass: HomeAssistant) -> None:
     add_extra_js_url(
         hass, f"{FRONTEND_URL_BASE}/honda-sundiro-trips-card.js?v={FRONTEND_ASSET_VER}"
     )
+    add_extra_js_url(
+        hass, f"{FRONTEND_URL_BASE}/honda-sundiro-stats-card.js?v={FRONTEND_ASSET_VER}"
+    )
     domain_data["frontend_registered"] = True
 
 

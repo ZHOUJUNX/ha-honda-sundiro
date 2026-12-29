@@ -12,7 +12,7 @@
 
 - **图形化短信登录**：在 Home Assistant UI 中输入手机号、接收短信验证码即可完成登录，无需手动抓包提取 Token。
 - **纯只读设计**：仅调用只读查询接口，不提供、不触发任何远程控车或锁车指令。
-- **内置自适应主题卡片（v0.2.0 / v0.3.0+）**：集成加载后自动注册 `custom:honda-sundiro-card` 与 `custom:honda-sundiro-trips-card`，无需手动添加 Lovelace 资源；主卡片跟随 Home Assistant 原生浅色/深色主题自动切换，提供车身外观（通用适配所有车型 `vehicleImg`）、油量格数、电瓶电压、胎压、高德 GCJ-02 实时小地图（`320px`），以及独立行程轨迹回放卡片。
+- **内置自适应主题卡片（v0.2.0 / v0.3.0+）**：集成加载后自动注册 `custom:honda-sundiro-card`、`custom:honda-sundiro-trips-card` 与 `custom:honda-sundiro-stats-card`，无需手动添加 Lovelace 资源；跟随 Home Assistant 原生浅色/深色主题自动切换，提供车身外观、油量、电瓶电压、胎压、高德 GCJ-02 实时小地图（`320px`）、独立行程轨迹回放卡片及分组数据卡片。
 - **自动重新认证**：新大洲本田采用单端登录策略；当 Token 失效或被其他设备踢下线时，自动触发 Home Assistant 原生「重新认证」短信弹窗。
 - **零外部依赖**：仅使用 Home Assistant 内置 `aiohttp`，无需安装额外 Python 依赖包。
 
@@ -28,6 +28,10 @@
 | `sensor` | 4G 信号 | `格` |
 | `sensor` | 总里程 | `km`（车辆累计总里程） |
 | `sensor` | 近 30 天里程 | `km`（最近 30 天累计骑行里程） |
+| `sensor` | 近 30 天骑行时长 | `h`（最近 30 天累计骑行时长） |
+| `sensor` | 近 90 天骑行次数 | `次`（最近 90 天总行程段数） |
+| `sensor` | GPS 卫星数 | `颗`（当前搜星数量） |
+| `sensor` | 最后定位时间 | `YYYY-MM-DD HH:MM:SS`（T-BOX 最近有效 GPS 定位时间） |
 | `sensor` | 最近骑行里程 | `km` |
 | `sensor` | 最近骑行均速 / 极速 | `km/h` |
 | `sensor` | 最近骑行时长 | `min` |
@@ -83,6 +87,21 @@ type: custom:honda-sundiro-trips-card
 | `page_size` | number | `5` | 每页显示的行程条数（`1`–`20`） |
 | `default_range` | string | `30d` | 默认时间范围：`7d`、`30d` 或 `90d` |
 
+### 分组数据卡片 (`custom:honda-sundiro-stats-card`)
+
+采用与行程卡片一致的圆角框、标题摘要栏及双列格子设计（点击任意数据格可打开对应实体的历史趋势曲线）：
+
+```yaml
+type: custom:honda-sundiro-stats-card
+mode: vehicle # vehicle（车辆数据）或 riding（行驶数据）
+```
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `entity` | string | 自动发现 | 车辆的 `device_tracker.*` 实体 ID（不填则自动匹配） |
+| `mode` | string | `vehicle` | 展示分组：`vehicle`（油量/电瓶/胎压/信号/ACC/卫星/定位）或 `riding`（总里程/30天里程与时长/90天次数/最近骑行） |
+| `title` | string | 自动 | 自定义卡片顶部标题（默认为 `车辆数据` 或 `行驶数据`） |
+
 ---
 
 ## 安全接入建议（重要）
@@ -113,6 +132,11 @@ type: custom:honda-sundiro-trips-card
 
 ## 更新日志（Changelog）
 
+### v0.3.1
+- 新增 4 个只读传感器：`最后定位时间`（`device_time`）、`GPS 卫星数`（`satellites`）、`近 30 天骑行时长`（`month_duration`，单位 `h`）、`近 90 天骑行次数`（`travel_total_rows`），全车共暴露 22 个只读实体。
+- 修正云端 `deviceTime` 时间戳时区偏移（按 UTC 还原以匹配北京时间，不再多加 8 小时）。
+- 新增内置自动注册卡片 `custom:honda-sundiro-stats-card`（支持 `mode: vehicle`「车辆数据」与 `mode: riding`「行驶数据」），视觉风格与 `custom:honda-sundiro-trips-card` 完全一致，支持点击任意格子打开 HA 历史趋势曲线。
+
 ### v0.3.0
 - 新增 `GET /app/api/travel/v1/search/gps` 真实 GPS 轨迹点接口、`GET /app/api/travel/v1/ridingInfo` 骑行统计汇总接口，以及 `honda_sundiro/get_travel_gps` WebSocket 指令。
 - 新增 `total_mileage`（总里程）与 `month_mileage`（近 30 天里程）只读传感器。
@@ -132,7 +156,7 @@ type: custom:honda-sundiro-trips-card
 
 ## English Summary
 
-Unofficial, read-only Home Assistant custom integration for **Sundiro Honda (新大洲本田)** connected motorcycles/scooters (e.g. NS125LA). Features UI-based SMS OTP login, automatic vehicle discovery, a universal `image` entity (`vehicleImg`), total & 30-day odometer sensors, two auto-registered Lovelace cards (`custom:honda-sundiro-card` with native Light/Dark theming and a `320px` GCJ-02 Amap / OSM mini-map, plus `custom:honda-sundiro-trips-card` with `7d/30d/90d/month` filtering, speed-colored GPS trajectory thumbnails, and full route playback via WebSocket), GCJ-02 to WGS-84 GPS conversion, re-authentication flow on session expiry, and zero external dependencies.
+Unofficial, read-only Home Assistant custom integration for **Sundiro Honda (新大洲本田)** connected motorcycles/scooters (e.g. NS125LA). Features UI-based SMS OTP login, automatic vehicle discovery, 22 read-only entities (including universal `image` entity, odometer/30-day ride duration/90-day trip count/GPS satellites/last location time), three auto-registered Lovelace cards (`custom:honda-sundiro-card` with native Light/Dark theming and a `320px` GCJ-02 Amap / OSM mini-map, `custom:honda-sundiro-trips-card` with `7d/30d/90d/month` filtering and GPS trajectory playback, and `custom:honda-sundiro-stats-card` for grouped vehicle/riding stats), GCJ-02 to WGS-84 GPS conversion, re-authentication flow on session expiry, and zero external dependencies.
 
 ## 免责声明 / Disclaimer
 

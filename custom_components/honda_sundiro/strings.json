@@ -62,7 +62,11 @@
       "parked_address": { "name": "停放位置" },
       "last_ride_end_time": { "name": "最后骑行时间" },
       "total_mileage": { "name": "总里程" },
-      "month_mileage": { "name": "近 30 天里程" }
+      "month_mileage": { "name": "近 30 天里程" },
+      "device_time": { "name": "最后定位时间" },
+      "satellites": { "name": "GPS 卫星数" },
+      "month_duration": { "name": "近 30 天骑行时长" },
+      "travel_total_rows": { "name": "近 90 天骑行次数" }
     },
     "binary_sensor": {
       "acc": { "name": "ACC 通电状态" },

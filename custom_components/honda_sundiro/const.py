@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 DOMAIN = "honda_sundiro"
-VERSION = "0.3.0"
-FRONTEND_ASSET_VER = "0.3.0.1"
+VERSION = "0.3.1"
+FRONTEND_ASSET_VER = "0.3.1.1"
 FRONTEND_URL_BASE = "/honda-sundiro-card"
 BASE_URL = "https://crmlot-app.honda-sundiro.com"
 

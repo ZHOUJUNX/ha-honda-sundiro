@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from typing import Any
 
 from homeassistant.components.sensor import (
@@ -60,6 +61,24 @@ def _ride_minutes(data: dict[str, Any]) -> float | None:
         return round(float(val) * 60.0, 1)
     except (TypeError, ValueError):
         return None
+
+
+def _format_device_time(raw: Any) -> str | None:
+    """Format Unix epoch (seconds or ms) or string into YYYY-MM-DD HH:MM:SS."""
+    if raw is None or raw == "":
+        return None
+    try:
+        ts = float(raw)
+    except (TypeError, ValueError):
+        return str(raw)
+    if ts <= 0:
+        return None
+    if ts > 1e11:
+        ts /= 1000.0
+    try:
+        return datetime.fromtimestamp(ts, tz=timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    except (OSError, OverflowError, ValueError):
+        return str(raw)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -206,6 +225,42 @@ SENSORS: tuple[HondaSundiroSensorDescription, ...] = (
             if d.get("monthMileage") is not None
             else None
         ),
+    ),
+    HondaSundiroSensorDescription(
+        key="device_time",
+        translation_key="device_time",
+        icon="mdi:clock-check-outline",
+        value_fn=lambda d: _format_device_time(d.get("deviceTime")),
+    ),
+    HondaSundiroSensorDescription(
+        key="satellites",
+        translation_key="satellites",
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=0,
+        icon="mdi:satellite-variant",
+        value_fn=lambda d: d.get("satellites"),
+    ),
+    HondaSundiroSensorDescription(
+        key="month_duration",
+        translation_key="month_duration",
+        device_class=SensorDeviceClass.DURATION,
+        native_unit_of_measurement=UnitOfTime.HOURS,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+        icon="mdi:timer-sand",
+        value_fn=lambda d: (
+            round(float(d["monthDurationHours"]), 1)
+            if d.get("monthDurationHours") is not None
+            else None
+        ),
+    ),
+    HondaSundiroSensorDescription(
+        key="travel_total_rows",
+        translation_key="travel_total_rows",
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=0,
+        icon="mdi:counter",
+        value_fn=lambda d: d.get("travel_total_rows"),
     ),
 )
 

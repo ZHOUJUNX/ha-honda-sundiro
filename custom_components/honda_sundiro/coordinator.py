@@ -69,6 +69,7 @@ class HondaSundiroCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
                     "vehicleLatitude",
                     "vehiclePosition",
                     "deviceTime",
+                    "satellites",
                 ):
                     if gps_data.get(key) not in (None, ""):
                         merged[key] = gps_data[key]

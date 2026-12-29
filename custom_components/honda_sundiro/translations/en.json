@@ -62,7 +62,11 @@
       "parked_address": { "name": "Parked Address" },
       "last_ride_end_time": { "name": "Last Ride Time" },
       "total_mileage": { "name": "Total Mileage" },
-      "month_mileage": { "name": "30-Day Mileage" }
+      "month_mileage": { "name": "30-Day Mileage" },
+      "device_time": { "name": "Last Report Time" },
+      "satellites": { "name": "GPS Satellites" },
+      "month_duration": { "name": "30-Day Ride Duration" },
+      "travel_total_rows": { "name": "90-Day Trip Count" }
     },
     "binary_sensor": {
       "acc": { "name": "ACC Power" },
